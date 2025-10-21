@@ -1,0 +1,196 @@
+services:
+  #PHP Service
+  php:
+    build:
+      context: ./php
+      dockerfile: Dockerfile
+    container_name: php
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./www:/var/www
+      - /etc/hosts:/etc/hosts
+  #Nginx Service
+  nginx:
+    image: nginx:1.19.6
+    container_name: nginx
+    restart: unless-stopped
+
+    ports:
+      - "80:80"
+    volumes:
+      - ./www:/var/www
+      - ./nginx/conf.d/:/etc/nginx/conf.d/
+  #MySQL Services
+  db:
+    image: mysql:8.0.23
+    container_name: db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: 123
+    volumes:
+      - ./mysql:/var/lib/mysql
+      - ./mysqlbackup:/backup
+  phpmyadmin:
+    depends_on:
+      - db
+    image: phpmyadmin/phpmyadmin:5.1.0
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: 123
+    volumes:
+      - ./phpmyadmin.conf.php:/etc/phpmyadmin/conf.d/pma_secure.php
+  # #Redis Service
+  redis:
+    image: redis:7.0.2-alpine3.16
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+  # mongodb Service
+  mongodb:
+    image: docker.io/bitnami/mongodb:latest
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - 27017:27017
+    environment:
+      MONGODB_REPLICA_SET_MODE: primary
+      MONGODB_REPLICA_SET_NAME: rs0
+      MONGODB_PORT_NUMBER: 27017
+      MONGODB_ROOT_USER: root
+      MONGODB_ROOT_PASSWORD: 123
+      MONGODB_REPLICA_SET_KEY: replicasetkey123
+      MONGODB_ADVERTISED_HOSTNAME: mongodb
+      # MONGODB_DATABASE: demo
+      # MONGODB_AUTH: "enabled"
+    volumes:
+      - ./mongodb-data:/data/db
+  minio:
+    image: minio/minio:RELEASE.2024-06-29T01-20-47Z.fips
+    container_name: minio
+    restart: always
+    volumes:
+      - ./data:/data
+    ports:
+      - "9000:9000"
+      - "8000:8000"
+    environment:
+      MINIO_ROOT_USER: saaed64
+      MINIO_ROOT_PASSWORD: S0946786402s
+    command: server /data --console-address ":8000"
+  # rabbitmq Service
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "root"
+      RABBITMQ_DEFAULT_PASS: "123"
+    volumes:
+      - ./rabbitmq:/var/lib/rabbitmq
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "2"
+  # postgres Service
+  postgres:
+    image: postgres
+    container_name: postgres
+    restart: always
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_USER: "root"
+      POSTGRES_PASSWORD: "123"
+    volumes:
+        - ./postgres:/var/lib/postgresql
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "2"
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: hassanali7303@gmail.com
+      PGADMIN_DEFAULT_PASSWORD: "123"
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+  
+  #set replace
+  # mongodb1:
+  #   image: docker.io/bitnami/mongodb:latest
+  #   restart: unless-stopped
+  #   container_name: mongodb1
+  #   volumes:
+  #     - ./mongo/data1:/bitnami/mongodb
+  #   ports:
+  #     - 27017:27017
+  #   environment:
+  #     MONGODB_REPLICA_SET_MODE: primary
+  #     MONGODB_REPLICA_SET_NAME: rs0
+  #     MONGODB_PORT_NUMBER: 27017
+  #     MONGODB_ADVERTISED_HOSTNAME: mongodb1
+  #     MONGODB_ROOT_PASSWORD: password123
+  #     MONGODB_REPLICA_SET_KEY: replicasetkey123
+
+  # mongodb2:
+  #   image: docker.io/bitnami/mongodb:latest
+  #   restart: unless-stopped
+  #   container_name: wpDemo_mongodb2
+  #   volumes:
+  #     - ./mongo/data2:/bitnami/mongodb
+  #   ports:
+  #     - 27018:27017
+  #   depends_on:
+  #     - mongodb1
+  #   environment:
+  #     MONGODB_ADVERTISED_HOSTNAME: mongodb2
+  #     MONGODB_REPLICA_SET_MODE: secondary
+  #     MONGODB_INITIAL_PRIMARY_HOST: mongodb1
+  #     MONGODB_INITIAL_PRIMARY_PORT_NUMBER: 27017
+  #     MONGODB_INITIAL_PRIMARY_ROOT_PASSWORD: password123
+  #     MONGODB_REPLICA_SET_KEY: replicasetkey123
+  # elasticsearch:
+    #   image: elasticsearch:8.15.1
+    #   container_name: elasticsearch
+    #   environment:
+    #     - discovery.type=single-node
+    #     - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    #     - xpack.security.http.ssl.enabled=false
+    #   ports:
+    #     - "9200:9200"
+    #     - "9300:9300"
+    #   volumes:
+    #     - ./elasticData:/usr/share/elasticsearch/data
+    # kibana:
+    #   image: kibana:8.15.1
+    #   container_name: kibana
+    #   environment:
+    #     - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    #     - ELASTICSEARCH_SSL_VERIFICATIONMODE=none
+    #     - ELASTICSEARCH_USERNAME=kibana_system
+    #     - ELASTICSEARCH_PASSWORD=@S0946786402s
+    #   ports:
+    #     - "5601:5601"
+    #   depends_on:
+    #     - elasticsearch
